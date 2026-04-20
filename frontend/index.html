@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kisan Shop </title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f5f5f5; }
+  header { background: #2bb673; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { margin: 0; font-size: 24px; }
+  nav button { background:white; color:#2bb673; border:none; padding:10px 14px; margin-left:5px; cursor:pointer; border-radius:5px; font-weight: bold; }
+  .panel { display:none; padding:20px; background:white; margin-top:10px; border-radius:10px; }
+  .grid { display:flex; flex-wrap:wrap; gap:15px; justify-content:center; }
+  .product-card { width:200px; background:#fff; border-radius:10px; box-shadow:0 0 8px rgba(0,0,0,0.15); padding:12px; text-align:center; }
+  .product-card img { width:100%; height:140px; object-fit:cover; border-radius:8px; }
+  .product-card h3 { font-size: 16px; margin:8px 0 4px; }
+  .product-card p { margin:2px 0; font-size: 14px; }
+  .product-card button { background:#2bb673; color:#fff; border:none; padding:6px 10px; margin-top:8px; cursor:pointer; border-radius:5px; font-weight:bold; }
+  input, select { padding:8px; margin:6px 0; width:100%; border:1px solid #ccc; border-radius:6px; }
+  #cartList li { margin:8px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pesticides</h1>
+  <nav>
+    <button onclick="show('loginPanel')">Login</button>
+    <button onclick="show('productsPanel')">Products</button>
+    <button onclick="show('cartPanel')">Cart</button>
+    <button onclick="show('adminPanel')">Admin</button>
+  </nav>
+</header>
+
+<!-- Farmer Login -->
+<div id="loginPanel" class="panel">
+  <h2>Farmer Login</h2>
+  <input type="text" id="farmerName" placeholder="Enter your name" />
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- Product Browser -->
+<div id="productsPanel" class="panel">
+  <h2>Insecticides & Crop Protection</h2>
+  <select id="filterCrop" onchange="applyFilter()">
+    <option value="">All Crops</option>
+    <option value="Vegetables">Vegetables</option>
+    <option value="Fruits">Fruits</option>
+    <option value="Field Crops">Field Crops</option>
+    <option value="Cereals">Cereals</option>
+    <option value="Pulses">Pulses</option>
+    <option value="Oilseeds">Oilseeds</option>
+    <option value="Cotton">Cotton</option>
+    <option value="Tea">Tea</option>
+    <option value="Sugarcane">Sugarcane</option>
+    <option value="Tobacco">Tobacco</option>
+    <option value="Rice">rice</option>
+  </select>
+
+  <div id="productsGrid" class="grid"></div>
+</div>
+
+<!-- Cart -->
+<div id="cartPanel" class="panel">
+  <h2>Cart</h2>
+  <ul id="cartList"></ul>
+  <button onclick="checkout()">Checkout</button>
+</div>
+
+<!-- Admin Panel -->
+<div id="adminPanel" class="panel">
+  <h2>Admin: Add Insecticide</h2>
+  <input type="text" id="adminName" placeholder="Product Name" />
+  <input type="text" id="adminCrop" placeholder="Crop Category" />
+  <input type="number" id="adminPrice" placeholder="Price" />
+  <input type="text" id="adminImage" placeholder="Image URL" />
+  <button onclick="addProduct()">Add Product</button>
+</div>
+
+<script>
+let farmer = "";
+let cart = [];
+
+let products = [
+  { name: "Malathion", crop: "Vegetables", price: 200, image: "https://southernag.com/wp-content/uploads/2020/07/mal50-mu.jpg" },
+  { name: "Chlorpyrifos", crop: "Vegetables", price: 250, image: "https://atfagrisciences.com/wp-content/uploads/2023/06/atf-agri-sci-product-chlorpyrifos.png" },
+  { name: "Syngenta Ekalux Insecticide", crop: "Vegetables", price: 480, image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTBIF3a6c0DLOkD7usOcN4qyMxeiBFfmjfkpQ&s" },
+  { name: "Cypermethrin", crop: "Vegetables", price: 300, image: "https://res.cloudinary.com/agrimark/image/upload/v1650631514/uploads/assets/72321-1L-a-Efekto-Cypermethrin-b49ff5.png" },
+  { name: "PI Snailkill Pellet", crop: "Vegetables", price: 1202, image: "https://i.ytimg.com/vi/wYh9ZIsttuE/hq720.jpg?sqp=-oaymwE7CK4FEIIDSFryq4qpAy0IARUAAAAAGAElAADIQj0AgKJD8AEB-AH-CYAC0AWKAgwIABABGDEgZSgXMA8=&rs=AOn4CLB7YXgwX-plCn05gaXWlGLwE2r18Q" },
+  { name: "Syngenta Karate Insecticide", crop: "Fruits", price: 450, image: "https://agriplexindia.com/cdn/shop/products/syngenta-04.png?crop=center&height=720&v=1743241972&width=720" },
+  { name: "Carbendazim", crop:"Fruits", price: 158, image:"https://www.pomais.com/wp-content/uploads/2024/08/Carbendazim-50wp-1.jpg" },
+  { name: "Mancozeb", crop:"Fruits", price: 350,image: "https://5.imimg.com/data5/SELLER/Default/2025/2/488917103/UV/LF/AI/146243079/mancozeb-75-wp-contact-fungicide-1000x1000.jpg" },
+  { name: "Imidacloprid", crop:"Field Crops", price: 500 ,image: "https://tse3.mm.bing.net/th/id/OIP.rxfRFHYz6epCOaM56XydOAHaHa?rs=1&pid=ImgDetMain&o=7&rm=3" },
+  { name: "Cypermethrin", crop:"Field Crops", price: 300, image:"https://c8.alamy.com/comp/2PJFXT6/cypermethrin-a-synthetic-pyrethroid-insecticide-used-to-control-a-wide-range-of-pests-on-crops-livestock-and-in-households-2PJFXT6.jpg" },
+  { name: "Carbofuran", crop:"Field Crops", price: 500, image:"https://tse3.mm.bing.net/th/id/OIP.ccOaSEpIwBAQHbguED_M4AHaHa?rs=1&pid=ImgDetMain&o=7&rm=3" },
+  { name: "Fipronil" , crop: "Cereals" , price: 300, image:"https://5.imimg.com/data5/SELLER/Default/2023/5/306019198/OP/QH/CG/126261120/fipronil-18-87-sc-500x500.jpeg" },
+  { name: "Lambda-cyhalothrin", crop: "Pulses", price: 600, image:"https://www.pomais.com/wp-content/uploads/2024/12/Lambda-cyhalothrin10EC--700x700.webp" },
+  { name: "UPL Acephate 75% SP", crop: "Cotton", price: 420, image: "https://5.imimg.com/data5/SELLER/Default/2023/12/372297210/VD/PX/PV/59373149/upl-lancer-gold-acephate-500-imidacloprid-1-8-sp-500x500.png" },
+  { name: "Profenofos", crop: "Oilseeds", price: 729, image: "https://5.imimg.com/data5/SELLER/Default/2021/4/BV/UB/GY/4089734/profen-super-broad-spectrum-insecticide.JPG" },
+  { name: "Propiconazole" , crop: "Tea", price: 1200, image: "https://5.imimg.com/data5/SELLER/Default/2024/3/397490721/SK/UQ/VQ/3445791/propiconazole-13-9-500x500.png" },
+  { name: "Atrazine", crop:"Sugarcane", price: 133, image: "https://tse2.mm.bing.net/th/id/OIP.ib97U6GlmUqng9u34ziaBgHaJe?rs=1&pid=ImgDetMain&o=7&rm=3" },
+  { name: "Mancozeb", crop:"Tobacco", price: 225, image: "https://res.cloudinary.com/diypestcontrol/image/upload/c_lpad,dpr_2.0,f_auto,h_700,q_auto,w_700/v1/media/catalog/product/m/a/mancozeb-bonide_2.jpg?_i=AB" },
+  { name: "UREA", crop:"Rice", price: 300, image: "https://m.media-amazon.com/images/I/61JHI1qlc8L._AC_UF1000,1000_QL80_.jpg" },
+  { name: "DAP", crop:"Rice", price: 500, image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcScVlcfF8gmkFSjr7ZwgvSkrPsom9ErHWWkCw&s" },
+  { name: "progard", crop:"Rice", price: 800, image: "https://5.imimg.com/data5/VQ/WO/MY-5204516/paddy-insecticide-500x500.jpg" },
+  { name: "KNM-1680", crop:"Rice", price: 1400, image:"https://www.mystore.in/s/62ea2c599d1398fa16dbae0a/g/682322d85e3fe519b37d313e/whatsapp-image-2025-05-07-at-16-24-22-640x640.jpeg" },
+  { name: "BPT-5240", crop:"Rice", price: 1450, image:"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQa8-2Ctlze-qriVCMahtNmBJFIzUW7TtCOGA&s"},
+  { name: "BROWN RICE", crop:"Rice", price: 1600, image:"https://5.imimg.com/data5/SELLER/Default/2024/11/463567617/TU/OS/XQ/106634348/image-c12ec05f-3032-4d1b-aa63-3ec34ecde3f1-2048x-500x500.jpg"},
+  { name: "kaaku kodavali", crop:"Rice", price: 150, image:"https://m.media-amazon.com/images/I/41PdPbKo3hL.jpg"},
+  { name: "hand weeder", crop:"Rice", price: 250, image:"https://cdn.tractorkarvan.com/tr:f-webp/images/Blogs/top-agriculture-tools-with-their-uses-and-types/tool-2/Spade.jpg"},
+  { name: "SOYASEEDS", crop:"Vegetables", price: 450, image:"https://krishibazaar.in/public/blogs/HRJCbMHrwTYlOuPlCxbCdBQMj8yesz3PjbM62zno.jpg"},
+  {name: "PUMPKIN ", crop:"Vegetables", price: 350, image:"https://cdn.pixabay.com/photo/2016/04/12/08/01/pumpkin-seeds-1323854_1280.jpg"},
+  {name: "BEETROOT ", crop:"Vegetables", price: 650, image:"https://www.seedparade.co.uk/news/wp-content/uploads/2023/08/beetroot-boltardy.jpg"},
+  {name: "TAMATO ", crop:"Vegetables", price: 950, image:"https://m.media-amazon.com/images/I/41Pkad8LiNL._SY300_SX300_QL70_FMwebp_.jpg"},
+  {name: "Cauliflower ", crop:"Vegetables", price: 950, image:"https://m.media-amazon.com/images/I/61PouarPSZL._SY879_.jpg"},
+  {name: "BITTER GROUD ", crop:"Vegetables", price: 450, image:"https://m.media-amazon.com/images/I/71XxARXv3jL._SX569_.jpg"},
+  {name: "BRINJAL ", crop:"Vegetables", price: 850, image:"https://m.media-amazon.com/images/I/51Qy4mJJPKL._SX569_.jpg"},
+];
+
+
+// Show panel helper
+function show(panel) {
+  document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+  document.getElementById(panel).style.display = 'block';
+  if(panel === 'productsPanel') renderProducts(products);
+  if(panel === 'cartPanel') renderCart();
+}
+
+// Login
+function login() {
+  let name = document.getElementById("farmerName").value.trim();
+  if(name) {
+    farmer = name;
+    alert("Welcome " + farmer);
+    show("productsPanel");
+  } else alert("Please enter your name");
+}
+
+// Render product grid
+function renderProducts(list) {
+  let grid = document.getElementById("productsGrid");
+  grid.innerHTML = "";
+  list.forEach((prod, i) => {
+    let card = document.createElement("div");
+    card.className = "product-card";
+    card.innerHTML = `
+      <img src="${prod.image}" alt="${prod.name}" />
+      <h3>${prod.name}</h3>
+      <p>Crop: ${prod.crop}</p>
+      <p>₹${prod.price}</p>
+      <button onclick="addToCart(${i})">Add to Cart</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// Filter
+function applyFilter() {
+  let crop = document.getElementById("filterCrop").value;
+  renderProducts(crop ? products.filter(p => p.crop === crop) : products);
+}
+
+// Add to cart
+function addToCart(i) {
+  cart.push(products[i]);
+  alert(products[i].name + " added to cart!");
+}
+
+// Render cart
+function renderCart() {
+  let list = document.getElementById("cartList");
+  list.innerHTML = "";
+  if(!cart.length) list.innerHTML = "<li>Cart is empty</li>";
+  cart.forEach((item, idx) => {
+    list.innerHTML += `<li>${item.name} - ₹${item.price} <button onclick="removeFromCart(${idx})">❌</button></li>`;
+  });
+}
+
+// Remove from cart
+function removeFromCart(idx) {
+  cart.splice(idx,1);
+  renderCart();
+}
+
+// Checkout
+function checkout() {
+  if(!cart.length) return alert("Cart is empty!");
+  let total = cart.reduce((sum, p) => sum + p.price, 0);
+  alert("Checked out! Total: ₹" + total);
+  cart = [];
+  renderCart();
+}
+
+// Admin add
+function addProduct() {
+  let name = document.getElementById("adminName").value,
+      crop = document.getElementById("adminCrop").value,
+      price = +document.getElementById("adminPrice").value,
+      img = document.getElementById("adminImage").value;
+  if(name && crop && price && img) {
+    products.push({ name, crop, price, image: img });
+    alert("Product added!");
+    renderProducts(products);
+  } else alert("Fill all fields!");
+}
+</script>
+
+</body>
+</html>
